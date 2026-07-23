@@ -19,7 +19,14 @@ export default function MatchView({ state, dispatch }) {
   const { begin, eventCard, turn, feedback } = match;
   const side = begin.side;
 
-  const stop = eventCard?.chapter || turn?.chapter;
+  // The engine batches the next stop's card+turn together with this stop's
+  // LAST turn:resolution — eventCard AND turn have both already raced ahead
+  // by the time this feedback renders. Pin the header to the last stop seen
+  // before feedback started so it doesn't read "Stop 3" over a Stop 2
+  // verdict.
+  const settledStopRef = useRef(null);
+  if (!feedback) settledStopRef.current = eventCard?.chapter || turn?.chapter || settledStopRef.current;
+  const stop = feedback ? (settledStopRef.current || eventCard?.chapter || turn?.chapter) : (eventCard?.chapter || turn?.chapter);
 
   return (
     <div className="match">
